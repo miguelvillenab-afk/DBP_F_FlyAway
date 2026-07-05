@@ -30,7 +30,7 @@ export default function Login() {
       const response = await api.post('/auth/login', formData);
       const token = response.data.token;
       localStorage.setItem('token', token);
-      navigate('/flights');
+      navigate('/home');
       
     } catch (err: any) {
       if (err.response && err.response.status === 401) {
