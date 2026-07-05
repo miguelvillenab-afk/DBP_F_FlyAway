@@ -10,7 +10,7 @@ export default function Home() {
     const fetchUser = async () => {
       try {
         const response = await api.get('/users/current');
-        setUserName(response.data.firstName);
+        setUserName(response.data.username);
         
       } catch (error) {
         console.error("No autorizado o error de conexión", error);
