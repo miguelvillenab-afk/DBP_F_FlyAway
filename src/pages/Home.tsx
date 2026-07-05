@@ -14,6 +14,7 @@ export default function Home() {
 
   const [flights, setFlights] = useState<any[]>([]);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -62,6 +63,32 @@ export default function Home() {
     }
   };
 
+  const handleBooking = async (flightId: number) => {
+    setError('');
+    setSuccessMsg('');
+
+    try {
+      await api.post('/flights/book', { flightId: flightId });
+      
+      setSuccessMsg('¡Reserva confirmada exitosamente! Revisa tu correo.');
+
+      setFlights(currentFlights => 
+        currentFlights.map(flight => 
+          flight.id === flightId 
+            ? { ...flight, availableSeats: flight.availableSeats - 1 } 
+            : flight
+        )
+      );
+
+    } catch (err: any) {
+      if (err.response && err.response.data && err.response.data.detail) {
+        setError(err.response.data.detail);
+      } else {
+        setError('No se pudo realizar la reserva. Inténtalo de nuevo.');
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-100 p-8">
       <header className="flex justify-between items-center bg-white p-4 rounded-xl shadow-md mb-8">
@@ -80,6 +107,20 @@ export default function Home() {
           </button>
         </div>
       </header>
+
+      {error && (
+        <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-sm" role="alert">
+          <p className="font-bold">Error en la reserva</p>
+          <p>{error}</p>
+        </div>
+      )}
+      
+      {successMsg && (
+        <div className="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded shadow-sm" role="alert">
+          <p className="font-bold">¡Éxito!</p>
+          <p>{successMsg}</p>
+        </div>
+      )}
 
       <div className="bg-white p-6 rounded-xl shadow-md mb-8">
         <h2 className="text-xl font-bold text-gray-800 mb-4">Buscar Vuelos</h2>
@@ -133,10 +174,21 @@ export default function Home() {
                   <td className="p-4 text-blue-600 font-bold">{flight.flightNumber}</td>
                   <td className="p-4 text-gray-600">{new Date(flight.estDepartureTime).toLocaleString()}</td>
                   <td className="p-4 text-gray-600">{new Date(flight.estArrivalTime).toLocaleString()}</td>
-                  <td className="p-4 text-gray-600">{flight.availableSeats}</td>
-                  <td className="p-4">
-                    <button className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 text-sm font-bold">
-                      Reservar
+                  <td className="p-4 text-center font-mono">
+                    <span className={flight.availableSeats === 0 ? 'text-red-500 font-bold' : 'text-gray-800'}>
+                      {flight.availableSeats}
+                    </span>
+                  </td>
+                  <td className="p-4 text-center">
+                    <button 
+                      onClick={() => handleBooking(flight.id)}
+                      disabled={flight.availableSeats === 0}
+                      className={`px-4 py-2 rounded text-sm font-bold text-white transition 
+                        ${flight.availableSeats === 0 
+                          ? 'bg-gray-400 cursor-not-allowed' 
+                          : 'bg-green-500 hover:bg-green-600 shadow-sm'}`}
+                    >
+                      {flight.availableSeats === 0 ? 'Agotado' : 'Reservar'}
                     </button>
                   </td>
                 </tr>
