@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import api from '../api';
 
 export default function Home() {
@@ -68,24 +68,23 @@ export default function Home() {
     setSuccessMsg('');
 
     try {
-      await api.post('/flights/book', { flightId: flightId });
+      const response = await api.post('/flights/book', { flightId: flightId });
       
-      setSuccessMsg('¡Reserva confirmada exitosamente! Revisa tu correo.');
+      const bookingId = response.data.id; 
+      const misReservas = JSON.parse(localStorage.getItem('my_bookings') || '[]');
+      misReservas.push(bookingId);
+      localStorage.setItem('my_bookings', JSON.stringify(misReservas));
 
+      setSuccessMsg('¡Reserva confirmada exitosamente!');
+      
       setFlights(currentFlights => 
         currentFlights.map(flight => 
-          flight.id === flightId 
-            ? { ...flight, availableSeats: flight.availableSeats - 1 } 
-            : flight
+          flight.id === flightId ? { ...flight, availableSeats: flight.availableSeats - 1 } : flight
         )
       );
-
     } catch (err: any) {
-      if (err.response && err.response.data && err.response.data.detail) {
-        setError(err.response.data.detail);
-      } else {
-        setError('No se pudo realizar la reserva. Inténtalo de nuevo.');
-      }
+      if (err.response?.data?.detail) setError(err.response.data.detail);
+      else setError('No se pudo realizar la reserva.');
     }
   };
 
@@ -93,16 +92,16 @@ export default function Home() {
     <div className="min-h-screen bg-gray-100 p-8">
       <header className="flex justify-between items-center bg-white p-4 rounded-xl shadow-md mb-8">
         <h1 className="text-3xl font-black text-blue-700 tracking-tighter">Fly Away ✈️</h1>
-        
-        <div className="flex items-center gap-6">
-          <span className="font-medium text-gray-700 text-lg">
+        <div className="flex items-center gap-4">
+          <span className="font-medium text-gray-700">
             ¡Hola, <span className="font-bold text-blue-600">{userName || 'Viajero'}</span>!
           </span>
           
-          <button
-            onClick={handleLogout}
-            className="bg-red-500 text-white font-semibold px-4 py-2 rounded-lg hover:bg-red-600 transition duration-200 shadow-sm"
-          >
+          <Link to="/my-bookings" className="bg-blue-100 text-blue-700 font-semibold px-4 py-2 rounded-lg hover:bg-blue-200 transition">
+            Mis Reservas
+          </Link>
+
+          <button onClick={handleLogout} className="bg-red-500 text-white font-semibold px-4 py-2 rounded-lg hover:bg-red-600 transition">
             Cerrar Sesión
           </button>
         </div>
